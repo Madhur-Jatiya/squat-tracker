@@ -1,4 +1,4 @@
-# Launch FormLens (FastAPI backend on :8000 + Next.js frontend on :3000)
+# Launch SquatTracker (FastAPI backend on :8000 + Next.js frontend on :3000)
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -19,7 +19,7 @@ $frontendProc = Start-Process -FilePath "npm.cmd" `
   -PassThru
 
 Write-Host ""
-Write-Host "FormLens is running:" -ForegroundColor Green
+Write-Host "SquatTracker is running:" -ForegroundColor Green
 Write-Host "  Frontend: http://127.0.0.1:3000"
 Write-Host "  Backend:  http://127.0.0.1:8000/api/health"
 Write-Host "Press Enter to stop both servers..."

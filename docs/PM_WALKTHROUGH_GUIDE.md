@@ -14,7 +14,7 @@ Use this structure to lead the 15-minute review with strong **Product Management
 
 ### 2. Value Proposition & Product Differentiation (90 sec)
 - **Document-Grounded Coaching**: Every finding cites exact rules and page numbers from the reference standard (*Starting Strength* Squat chapter, Ref pp. 1–35)—not generic LLM fitness platitudes.
-- **Epistemic Honesty ("Trust by Design")**: FormLens explicitly separates **Observed** landmarks (solid markers) from **Estimated** points (dashed markers) and returns **`Cannot Assess`** when a 45 lb plate covers the lifter's head or a 2D side view hides toe-out/knees-out.
+- **Epistemic Honesty ("Trust by Design")**: SquatTracker explicitly separates **Observed** landmarks (solid markers) from **Estimated** points (dashed markers) and returns **`Cannot Assess`** when a 45 lb plate covers the lifter's head or a 2D side view hides toe-out/knees-out.
 - **Evidence-First UX**: Clickable timestamps and bottom keyframes let the lifter see *why* a cue was given in 5 seconds.
 
 ### 3. Business Model, Unit Economics & Scope Discipline (90 sec)

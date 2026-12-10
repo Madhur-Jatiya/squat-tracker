@@ -355,7 +355,7 @@ export default function AnnotatedVideoPlayer({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:shadow-xl">
       <div className="relative overflow-hidden rounded-xl bg-black">
         <video
           ref={videoRef}
@@ -420,7 +420,7 @@ export default function AnnotatedVideoPlayer({
           step={0.02}
           value={currentTime}
           onChange={(e) => jumpToTime(parseFloat(e.target.value))}
-          className="w-full accent-sky-400"
+          className="w-full accent-sky-500 dark:accent-sky-400"
         />
       </div>
 
@@ -429,7 +429,7 @@ export default function AnnotatedVideoPlayer({
         <div className="flex items-center gap-2">
           <button
             onClick={togglePlay}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-sky-400"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
           >
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {isPlaying ? "Pause" : "Play"}
@@ -437,34 +437,34 @@ export default function AnnotatedVideoPlayer({
           <button
             onClick={() => stepFrame(-1)}
             title="Previous frame"
-            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-slate-200 bg-slate-100 p-1.5 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
             onClick={() => stepFrame(1)}
             title="Next frame"
-            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-slate-200 bg-slate-100 p-1.5 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
           <button
             onClick={() => jumpToTime(0)}
             title="Restart"
-            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-slate-200 bg-slate-100 p-1.5 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
 
-          <div className="ml-1 flex rounded-lg border border-slate-700 bg-slate-800 p-0.5 text-xs">
+          <div className="ml-1 flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs dark:border-slate-700 dark:bg-slate-800">
             {[0.25, 0.5, 1].map((rate) => (
               <button
                 key={rate}
                 onClick={() => setSpeed(rate)}
                 className={`rounded-md px-2 py-1 font-medium ${
                   playbackRate === rate
-                    ? "bg-sky-500 text-slate-950"
-                    : "text-slate-300 hover:text-white"
+                    ? "bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
                 {rate}x
@@ -479,7 +479,7 @@ export default function AnnotatedVideoPlayer({
             <button
               key={r.rep_number}
               onClick={() => jumpToTime(r.bottom_timestamp_sec)}
-              className="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-200 hover:bg-indigo-500/30"
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/30"
             >
               Rep {r.rep_number} Bottom ({r.bottom_timestamp_sec.toFixed(2)}s)
             </button>
@@ -488,9 +488,9 @@ export default function AnnotatedVideoPlayer({
       </div>
 
       {/* Overlay toggles & observed vs estimated legend */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3 text-xs">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 text-xs dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1 text-slate-400">
+          <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
             <Eye className="h-3.5 w-3.5" /> Overlays:
           </span>
           {[
@@ -499,29 +499,29 @@ export default function AnnotatedVideoPlayer({
             { label: "Midfoot Line", val: showMidfootLine, set: setShowMidfootLine },
             { label: "Depth Line", val: showDepthGuide, set: setShowDepthGuide },
           ].map((t) => (
-            <label key={t.label} className="inline-flex cursor-pointer items-center gap-1.5 text-slate-300">
+            <label key={t.label} className="inline-flex cursor-pointer items-center gap-1.5 text-slate-700 dark:text-slate-300">
               <input
                 type="checkbox"
                 checked={t.val}
                 onChange={(e) => t.set(e.target.checked)}
-                className="accent-sky-400"
+                className="accent-sky-500 dark:accent-sky-400"
               />
               {t.label}
             </label>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-slate-400">
+        <div className="flex flex-wrap items-center gap-4 text-slate-600 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-sky-400" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-sky-500 dark:bg-sky-400" />
             Solid = Observed
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-dashed border-amber-400" />
+            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-dashed border-amber-500 dark:border-amber-400" />
             Dashed = Estimated / Uncertain
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-emerald-400" />
+            <span className="inline-block h-0.5 w-4 bg-emerald-500 dark:bg-emerald-400" />
             Ascent Path
           </span>
         </div>

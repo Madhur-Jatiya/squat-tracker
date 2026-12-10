@@ -1,4 +1,4 @@
-# FormLens — AI Squat Standards Coach
+# SquatTracker — AI Squat Standards Coach
 
 Consumer-facing side-view barbell squat analysis application built for the Novulis Hiring Assignment. It extracts the supplied reference document (*The Squat*, Reference pp. 1–35 / combined PDF pp. 4–38) into a decoupled, inspectable agent skill, tracks body landmarks and barbell path from newly uploaded videos, and delivers timestamped, citation-grounded coaching feedback with explicit uncertainty handling.
 
@@ -35,8 +35,9 @@ cp .env.example .env
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 ### 3. Start the Frontend

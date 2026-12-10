@@ -29,7 +29,7 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 JOBS_DIR = Path(__file__).resolve().parent / "jobs"
 JOBS_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Novulis AI Squat Coach API", version="1.0.0")
+app = FastAPI(title="SquatTracker API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

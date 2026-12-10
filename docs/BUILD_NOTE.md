@@ -1,8 +1,8 @@
-# Build Note — FormLens (AI Squat Standards Coach)
+# Build Note — SquatTracker (AI Squat Standards Coach)
 
 ## 1. Architecture & Technology Choices
 
-FormLens separates **deterministic computer vision**, **document-derived domain rules**, and **consumer presentation** into three clean layers:
+SquatTracker separates **deterministic computer vision**, **document-derived domain rules**, and **consumer presentation** into three clean layers:
 
 1. **Decoupled Agent Skill (`skills/squat_skill.md`, `skills/squat_criteria.json`)**
    - Parsed from `Document_for_skill.pdf` (*The Squat*, Reference pages 1–35 / combined PDF pages 4–38).

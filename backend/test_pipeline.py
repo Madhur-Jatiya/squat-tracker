@@ -1,4 +1,4 @@
-"""End-to-end verification script for FormLens CV + Skill Assessment pipeline."""
+"""End-to-end verification script for SquatTracker CV + Skill Assessment pipeline."""
 
 import asyncio
 import json
