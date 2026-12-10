@@ -109,7 +109,8 @@ async def _call_gemini(
             parts.append({"text": f"Keyframe image: {kf.name}"})
             parts.append({"inline_data": {"mime_type": "image/jpeg", "data": b64}})
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    headers = {"x-goog-api-key": api_key}
     payload = {
         "contents": [{"parts": parts}],
         "generationConfig": {
@@ -118,7 +119,7 @@ async def _call_gemini(
         },
     }
     async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.post(url, json=payload)
+        resp = await client.post(url, json=payload, headers=headers)
         resp.raise_for_status()
         data = resp.json()
 
@@ -531,27 +532,25 @@ async def evaluate_with_skill(cv_result: Dict[str, Any], job_dir: Path) -> Dict[
     preferred = os.getenv("LLM_PROVIDER", "auto").strip().lower()
 
     prompt = _build_prompt(skill_md, criteria_spec, cv_result)
+    errors: List[str] = []
 
     if preferred in ("auto", "gemini") and gemini_key:
         model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
         try:
             return await _call_gemini(prompt, keyframes, gemini_key, model)
         except Exception as exc:
-            return _deterministic_skill_fallback(
-                criteria_spec, cv_result, f"Gemini call failed ({exc}); used deterministic skill fallback."
-            )
+            errors.append(f"Gemini call failed ({exc})")
 
     if preferred in ("auto", "openai") and openai_key:
         model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         try:
             return await _call_openai(prompt, keyframes, openai_key, model)
         except Exception as exc:
-            return _deterministic_skill_fallback(
-                criteria_spec, cv_result, f"OpenAI call failed ({exc}); used deterministic skill fallback."
-            )
+            errors.append(f"OpenAI call failed ({exc})")
 
-    return _deterministic_skill_fallback(
-        criteria_spec,
-        cv_result,
-        "No GEMINI_API_KEY or OPENAI_API_KEY configured; evaluated with deterministic skill fallback reading skills/squat_criteria.json.",
+    fallback_reason = (
+        "; ".join(errors) + "; used deterministic skill fallback."
+        if errors
+        else "No GEMINI_API_KEY or OPENAI_API_KEY configured; evaluated with deterministic skill fallback reading skills/squat_criteria.json."
     )
+    return _deterministic_skill_fallback(criteria_spec, cv_result, fallback_reason)
