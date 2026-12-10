@@ -1,0 +1,186 @@
+{
+  "skill_id": "starting-strength-low-bar-squat",
+  "version": "1.0.0",
+  "source_document": "Document_for_skill.pdf (Reference pages 1-35; Combined PDF pages 4-38)",
+  "description": "Assess side-view barbell back squat videos strictly against the reference squat standard. Never invent unsupported thresholds; return cannot_assess when camera angle, framing, or occlusion prevents verification.",
+  "criteria": [
+    {
+      "id": "squat_depth",
+      "name": "Squat Depth (Below Parallel)",
+      "side_view_assessability": "assessable",
+      "source_pages": [2, 15, 17, 33, 35],
+      "source_figures": ["Figure 2-1", "Figure 2-10"],
+      "standard": "The apex in the crease of the shorts (hip joint, B) must drop below level with the top of the patella (A) at the bottom of the squat. Note: undersurface of thigh parallel to floor is a half-squat (too high), not full depth.",
+      "measurement_guidance": "Compare observed hip landmark vertical position against knee landmark vertical position at the lowest point of the rep. Because pose keypoints approximate joint centers rather than the skin crease of the shorts and top edge of the patella, borderline depths near horizontal should be flagged with anatomical-landmark uncertainty.",
+      "cannot_assess_conditions": [
+        "Hip or knee landmark occluded or confidence < 0.45 around bottom frame",
+        "Lower body cropped out of frame",
+        "Camera angle far from side profile (>35 deg off profile)"
+      ],
+      "coaching_cues": [
+        "Verify stance is shoulder-width at the heels with toes out ~30 degrees and knees shoved out parallel to feet (Ref pp. 14, 33).",
+        "Sit back, lean torso forward appropriately, and commit to full depth below parallel (Ref pp. 33, 35)."
+      ]
+    },
+    {
+      "id": "bar_path_midfoot_balance",
+      "name": "Vertical Bar Path & Midfoot Balance",
+      "side_view_assessability": "assessable",
+      "source_pages": [6, 7, 8, 9, 10, 11, 12, 32],
+      "source_figures": ["Figure 2-3", "Figure 2-4", "Figure 2-5", "Figure 2-6", "Figure 2-7", "Figure 2-22"],
+      "standard": "Gravity acts vertically straight down. Good technique keeps the barbell traveling in a straight vertical line directly over the middle of the foot (halfway between heel and toe of the sole) through the complete range of motion.",
+      "measurement_guidance": "Track barbell sleeve/plate center X-coordinate across the rep relative to the estimated midfoot X-coordinate (midpoint between heel and foot-index/toe). Report horizontal bar drift normalized by foot length or torso height, and distinguish observed plate tracking from shoulder/wrist-estimated bar position.",
+      "cannot_assess_conditions": [
+        "Barbell / plates not tracked reliably and occluded throughout the rep",
+        "Feet / shoes cropped out of frame so midfoot balance point cannot be located",
+        "Camera panning/handheld sway without static reference makes horizontal drift unreliable"
+      ],
+      "coaching_cues": [
+        "Keep weight balanced evenly over the middle of the whole foot rather than shifting to toes or heels (Ref pp. 8, 10, 32).",
+        "If the bar drifts forward at the bottom, check that back angle is rigid and not flopping forward, and avoid lifting chest first (Ref p. 32)."
+      ]
+    },
+    {
+      "id": "back_angle_and_rigidity",
+      "name": "Back Angle & Torso Stability",
+      "side_view_assessability": "assessable",
+      "source_pages": [9, 11, 12, 13, 14, 22, 32, 33, 35],
+      "source_figures": ["Figure 2-5", "Figure 2-8", "Figure 2-22"],
+      "standard": "The plane of the torso should be held rigid (tight lumbar and thoracic extension) and inclined at an appropriate low-bar back angle — described qualitatively as about 45 degrees at the bottom, not vertical (which mimics front/high-bar squat and causes balance issues) and not flopping forward too horizontally.",
+      "measurement_guidance": "Measure torso angle relative to horizontal floor (shoulder-to-hip segment vs. horizontal) at the bottom and monitor angle stability during descent/ascent. Do not enforce an unstated rigid degree tolerance as a document rule; use the ~45-degree reference qualitatively and highlight extremes (too vertical > ~65 deg or collapsing forward < ~25 deg, or sudden collapse during ascent).",
+      "cannot_assess_conditions": [
+        "Shoulder or hip landmark missing or low confidence (< 0.45)",
+        "Camera not level or non-side angle distorting 2D sagittal plane projection"
+      ],
+      "coaching_cues": [
+        "Sit back and lean forward rather than trying to keep an overly vertical torso (Ref pp. 32-33, 35).",
+        "Lift elbows and chest to hold thoracic and lumbar spine tight so the torso does not flop forward out of the bottom (Ref pp. 29, 32, 35)."
+      ]
+    },
+    {
+      "id": "hip_drive_turnaround",
+      "name": "Hip Drive Out of the Bottom",
+      "side_view_assessability": "assessable",
+      "source_pages": [1, 3, 16, 22, 23, 32, 35],
+      "source_figures": ["Figure 2-14", "Figure 2-22"],
+      "standard": "Do not pause/stop at the bottom; use the stretch-reflex rebound and initiate the ascent by driving the hips/sacral area straight up (not forward), rather than lifting the chest first (which makes the back angle too vertical and kills posterior-chain hip drive).",
+      "measurement_guidance": "Inspect early ascent (first ~250-500ms after bottom frame): check whether hips rise vertically while back angle stays constant/slightly closes briefly, versus chest rising first (back angle opening immediately while hips lag) or hips shooting back without bar rising (chest flopping forward).",
+      "cannot_assess_conditions": [
+        "Rep bottom or early ascent frames occluded or low landmark confidence",
+        "Video frame rate too low (< 12 fps) to resolve turnaround sequence"
+      ],
+      "coaching_cues": [
+        "Think of a chain hooked to the hips pulling the butt straight up out of the bottom; do not lift the chest first (Ref pp. 22-23, 35).",
+        "Avoid pausing at the bottom; transition smoothly out of the stretch reflex (Ref pp. 3, 16, 32)."
+      ]
+    },
+    {
+      "id": "knee_forward_travel",
+      "name": "Knee Position Relative to Toes (Sagittal)",
+      "side_view_assessability": "partially_assessable",
+      "source_pages": [14, 17, 22],
+      "source_figures": ["Figure 2-13"],
+      "standard": "In the bottom position, knees should be just a little forward of the toes (not shoved far forward over the toes as in a vertical-torso partial or front squat).",
+      "measurement_guidance": "In side view, compare knee X-position relative to toe/foot-index X-position at the bottom. Note that lateral knee tracking ('knees out parallel to feet') CANNOT be assessed from a side view.",
+      "cannot_assess_conditions": [
+        "Foot/toe or knee cropped or occluded",
+        "Any judgment of lateral 'knees out' / valgus requires front/rear view (always cannot_assess in side view)"
+      ],
+      "coaching_cues": [
+        "Keep knees back over/just slightly in front of toes by sitting hips back and maintaining proper back angle (Ref pp. 17, 22)."
+      ]
+    },
+    {
+      "id": "eye_gaze_head_position",
+      "name": "Eye Gaze & Cervical Spine Position",
+      "side_view_assessability": "conditionally_assessable",
+      "source_pages": [23, 24, 25, 26, 33, 35],
+      "source_figures": ["Figure 2-15", "Figure 2-16"],
+      "standard": "Keep chin slightly down (neutral cervical spine) and eyes fixed on a spot on the floor 4-5 feet in front of the lifter. Looking up at the ceiling hyperextends the neck, pulls chest/knees/hips forward, and weakens hip drive.",
+      "measurement_guidance": "If face/head profile (ear, eye, nose) is clearly visible in keyframes and not occluded by barbell plates or arms, evaluate head pitch (neutral/downward vs. tilted upward toward ceiling). If plates cover the head, return cannot_assess.",
+      "cannot_assess_conditions": [
+        "Weight plates, arm, or rack upright occlude the lifter's head/face",
+        "Head cropped out of frame or resolution too low to distinguish gaze/chin tilt"
+      ],
+      "coaching_cues": [
+        "Keep chin down and fix eyes on a spot on the floor 4-5 feet ahead throughout every rep (Ref pp. 24, 26, 35)."
+      ]
+    },
+    {
+      "id": "bar_placement_low_bar",
+      "name": "Low-Bar Placement on Back",
+      "side_view_assessability": "conditionally_assessable",
+      "source_pages": [13, 14, 29, 30, 35],
+      "source_figures": ["Figure 2-19", "Figure 2-20"],
+      "standard": "Bar sits in the lowest secure position on the back, immediately below the spine of the scapula on top of the posterior deltoids (not high on top of the traps).",
+      "measurement_guidance": "In a strict side view, loaded weight plates almost always block the bar-to-shoulder contact point. Assess only if the bar contact on the rear deltoid/upper back is clearly visible (e.g., empty bar or oblique side angle); otherwise return cannot_assess.",
+      "cannot_assess_conditions": [
+        "Loaded plates or lifter's arm/elbow obscure the shoulder/upper-back bar contact point (very common in side view)"
+      ],
+      "coaching_cues": [
+        "Place the bar just below the spine of the scapula on the posterior deltoid shelf, not on top of the traps (Ref pp. 13, 29-30)."
+      ]
+    },
+    {
+      "id": "unrack_walkout_rerack",
+      "name": "Rack Height, Unrack, Walkout & Rerack",
+      "side_view_assessability": "conditionally_assessable",
+      "source_pages": [26, 30, 31, 33, 35],
+      "source_figures": ["Figure 2-21"],
+      "standard": "Rack height at mid-sternum; step backward out of the rack (never step backward to rerack); unrack with both feet under the bar and tight back; take only 1 step back; rerack by walking forward until bar touches uprights.",
+      "measurement_guidance": "Assess only if the uploaded video includes the unrack, walkout, and/or rerack in frame. If the clip starts with the lifter already in stance or ends before reracking, return cannot_assess for missing phases.",
+      "cannot_assess_conditions": [
+        "Clip starts after walkout or ends before rerack",
+        "Rack hooks/uprights out of frame"
+      ],
+      "coaching_cues": [
+        "Set hooks around mid-sternum, unrack with both feet even under the bar, take one step back, and walk forward into the uprights to rerack (Ref pp. 26, 30-31, 33)."
+      ]
+    },
+    {
+      "id": "stance_width_and_toe_angle",
+      "name": "Stance Width & Toe-Out Angle (~30 deg)",
+      "side_view_assessability": "not_assessable",
+      "source_pages": [14, 19, 20, 22, 32, 35],
+      "source_figures": ["Figure 2-12"],
+      "standard": "Heels about shoulder-width apart with toes pointed out at ~30 degrees.",
+      "measurement_guidance": "Cannot be verified from a 2D side-view camera angle. Always return cannot_assess in side view and explain what camera view is required (front, rear, or overhead).",
+      "cannot_assess_conditions": [
+        "Side-view camera angle cannot measure lateral heel spacing or foot splay angle"
+      ],
+      "coaching_cues": [
+        "Record a front or rear 45-degree clip if you want stance width and 30-degree toe-out verified (Ref pp. 19-20)."
+      ]
+    },
+    {
+      "id": "knees_out_tracking",
+      "name": "Knees Tracking Parallel to Feet ('Knees Out')",
+      "side_view_assessability": "not_assessable",
+      "source_pages": [14, 21, 22, 33, 35],
+      "source_figures": ["Figure 2-13"],
+      "standard": "Knees must be shoved out so thighs track parallel to the 30-degree toe-out foot line without caving inward.",
+      "measurement_guidance": "Cannot be verified from a 2D side-view camera angle. Always return cannot_assess in side view.",
+      "cannot_assess_conditions": [
+        "Side-view camera angle cannot observe medial/lateral knee alignment (knee valgus)"
+      ],
+      "coaching_cues": [
+        "Film from front or front-45-degree view to verify knees track out over toes (Ref pp. 22, 33)."
+      ]
+    },
+    {
+      "id": "grip_and_wrist_alignment",
+      "name": "Grip Width, Thumbs-on-Top & Straight Wrists",
+      "side_view_assessability": "not_assessable",
+      "source_pages": [27, 28, 29],
+      "source_figures": ["Figure 2-17", "Figure 2-18"],
+      "standard": "Even grip between knurl markings, thumbs on top of bar, wrists straight with forearms, elbows lifted.",
+      "measurement_guidance": "Usually not assessable in side view because plates block the hands/wrists and lateral symmetry across the bar is invisible. Return cannot_assess unless hands/wrists are unexpectedly unobstructed, and never assess grip width symmetry from side view.",
+      "cannot_assess_conditions": [
+        "Side-view angle hides grip symmetry and weight plates typically occlude hands/wrists"
+      ],
+      "coaching_cues": [
+        "Film from behind at a slight angle to check even grip width, thumbs on top, and straight wrists (Ref pp. 27-29)."
+      ]
+    }
+  ]
+}
