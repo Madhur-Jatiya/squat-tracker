@@ -2,6 +2,19 @@
 
 Consumer-facing side-view barbell squat analysis application built for the Novulis Hiring Assignment. It extracts the supplied reference document (*The Squat*, Reference pp. 1–35 / combined PDF pp. 4–38) into a decoupled, inspectable agent skill, tracks body landmarks and barbell path from newly uploaded videos, and delivers timestamped, citation-grounded coaching feedback with explicit uncertainty handling.
 
+## Code Structure
+
+```text
+squat-tracker/
+├── skills/        # Decoupled agent skill (squat_skill.md, squat_criteria.json)
+├── backend/       # FastAPI server (main.py), CV pipeline (cv_analyzer.py), skill agent (skill_agent.py)
+├── frontend/      # Next.js 14 UI, synced <video>+<canvas> overlay player, Light/Dark theme
+├── docs/          # Developer Guide, Build Note, AI Verification, PM Walkthrough Guide
+└── docker-compose.yml
+```
+
+For a full file-by-file breakdown, data-flow diagram, and API reference, see the **[Developer Guide](docs/DEVELOPER_GUIDE.md)**.
+
 ## Architecture Overview
 
 - **`skills/` (Document-Derived Agent Skill)**
@@ -58,6 +71,7 @@ npm run dev
 Open `http://127.0.0.1:3000`.
 
 ## Project Documentation
+- [Developer Guide (Architecture, Code Structure & API Reference)](docs/DEVELOPER_GUIDE.md)
 - [Build Note (Architecture, Tools, Time, Costs, Trade-offs & Limitations)](docs/BUILD_NOTE.md)
 - [AI Usage & Verification Evidence](docs/AI_USAGE_AND_VERIFICATION.md)
 - [15-Minute Senior PM Walkthrough Guide](docs/PM_WALKTHROUGH_GUIDE.md)
