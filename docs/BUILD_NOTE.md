@@ -37,7 +37,7 @@ flowchart LR
    - **Repetition Segmentation**: Smoothed hip vertical trajectory segments each rep's start, bottom turnaround, early ascent (`+300ms`), and completion, saving clean unannotated JPEG keyframes (`standing.jpg`, `rep_N_bottom.jpg`, `rep_N_ascent.jpg`).
 
 4. **Skill-Driven Assessment Agent (`backend/skill_agent.py`)**
-   - Supports **Gemini (`gemini-2.5-flash`)** and **OpenAI (`gpt-4o-mini`)** multimodal reasoning over compact CV telemetry + clean keyframes.
+   - Supports **Gemini (`gemini-flash-latest` / `gemini-flash-lite-latest`)** and **OpenAI (`gpt-4o-mini`)** multimodal reasoning over compact CV telemetry + clean keyframes.
    - Includes a **Deterministic Skill Fallback** reading `skills/squat_criteria.json` directly when no LLM API key is configured, and discloses the active mode in both the API payload and UI header.
 
 5. **Consumer Frontend (`frontend/`)**
@@ -53,7 +53,7 @@ flowchart LR
 |---|---|---|---|
 | **Pose Estimation** | MediaPipe Pose | `0.10.21` (`model_complexity=1`) | Fast CPU inference, reliable 2D/3D side landmarks (`hip`, `knee`, `ankle`, `heel`, `foot_index`, `shoulder`, `ear`, `nose`), built-in per-joint visibility scores. |
 | **Barbell Tracking** | OpenCV Hough + Template Matching | `opencv-contrib-python==4.10.0.84` | Zero training required; handles matte-black bumper plates better than sparse optical flow alone; avoids custom GPU detector overhead in a 4–6h build. |
-| **Skill Reasoning LLM** | Gemini 2.5 Flash / GPT-4o-mini | Multimodal JSON output | Low latency and ~\$0.001–\$0.005/video cost while supporting visual keyframe verification (eye gaze, plate occlusion, unrack/rerack). |
+| **Skill Reasoning LLM** | Gemini Flash / GPT-4o-mini | Multimodal JSON output | Low latency and ~\$0.001–\$0.005/video cost while supporting visual keyframe verification (eye gaze, plate occlusion, unrack/rerack). |
 | **Fallback Rule Engine** | Deterministic Python evaluator | Reads `skills/squat_criteria.json` | Guarantees zero-key offline/local runnability with transparent mode disclosure. |
 | **Backend API & Downloader** | FastAPI + Uvicorn + `yt-dlp` | `fastapi==0.115.6`, `yt-dlp>=2026.10.21` | Async job polling, range-capable video streaming, YouTube Shorts ingestion using local Node.js runtime (`--js-runtimes node`). |
 | **Frontend UI** | Next.js 14 + Tailwind CSS | `next@14.2.18`, `react@18.3.1` | Rapid consumer UI polish, native HTML5 `<video>` + `<canvas>` sync, class-based Light/Dark theming. |
@@ -84,7 +84,7 @@ Assuming a typical 10–15s clip (2–5 squat reps, ~240–360 analyzed frames, 
 | Cost Component | Local Execution | Cloud Projection (At Scale) |
 |---|---|---|
 | **CV Pipeline (MediaPipe + OpenCV)** | **\$0.00 / video** (~3–8s CPU time) | **~\$0.0002 – \$0.0005 / video** (on standard 2-vCPU container @ ~\$0.04/hr) |
-| **Multimodal Skill Agent (`gemini-2.5-flash` / `gpt-4o-mini`)** | **~\$0.001 – \$0.005 / video** (~3.5k–5k input tokens incl. low-detail keyframes + ~1.2k–1.8k output tokens) | **~\$0.001 – \$0.005 / video** |
+| **Multimodal Skill Agent (`gemini-flash-latest` / `gpt-4o-mini`)** | **~\$0.001 – \$0.005 / video** (~3.5k–5k input tokens incl. low-detail keyframes + ~1.2k–1.8k output tokens) | **~\$0.001 – \$0.005 / video** |
 | **Deterministic Fallback Mode** | **\$0.00 / video** | **\$0.0002 – \$0.0005 / video** (compute only) |
 | **Temporary Video Storage / Egress** | **\$0.00** (local disk) | **< \$0.001 / video** (ephemeral object storage with 24h TTL) |
 | **Total Estimated COGS / Video** | **\$0.00 – \$0.005** | **~\$0.002 – \$0.007 / video** |

@@ -109,8 +109,12 @@ async def _call_gemini(
             parts.append({"text": f"Keyframe image: {kf.name}"})
             parts.append({"inline_data": {"mime_type": "image/jpeg", "data": b64}})
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    headers = {"x-goog-api-key": api_key}
+    candidates = []
+    for m in (model, "gemini-flash-latest", "gemini-flash-lite-latest"):
+        if m and m not in candidates:
+            candidates.append(m)
+
+    headers = {"Content-Type": "application/json", "X-goog-api-key": api_key}
     payload = {
         "contents": [{"parts": parts}],
         "generationConfig": {
@@ -118,10 +122,29 @@ async def _call_gemini(
             "responseMimeType": "application/json",
         },
     }
+
+    last_exc: Optional[Exception] = None
+    data: Optional[Dict[str, Any]] = None
+    used_model = model
     async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.post(url, json=payload, headers=headers)
-        resp.raise_for_status()
-        data = resp.json()
+        for cand_model in candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent"
+            try:
+                resp = await client.post(url, json=payload, headers=headers)
+                if resp.status_code in (404, 429, 503):
+                    resp.raise_for_status()
+                resp.raise_for_status()
+                data = resp.json()
+                used_model = cand_model
+                break
+            except httpx.HTTPStatusError as exc:
+                last_exc = exc
+                if exc.response.status_code in (404, 429, 503):
+                    continue
+                raise
+
+    if data is None:
+        raise last_exc or RuntimeError("Gemini request failed for all candidate models.")
 
     text = data["candidates"][0]["content"]["parts"][0]["text"]
     parsed = json.loads(text)
@@ -131,7 +154,7 @@ async def _call_gemini(
         "engine": {
             "mode": "llm_skill_agent",
             "provider": "gemini",
-            "model": model,
+            "model": used_model,
             "prompt_tokens": usage.get("promptTokenCount"),
             "output_tokens": usage.get("candidatesTokenCount"),
         },
@@ -535,7 +558,7 @@ async def evaluate_with_skill(cv_result: Dict[str, Any], job_dir: Path) -> Dict[
     errors: List[str] = []
 
     if preferred in ("auto", "gemini") and gemini_key:
-        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        model = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
         try:
             return await _call_gemini(prompt, keyframes, gemini_key, model)
         except Exception as exc:

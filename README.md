@@ -37,7 +37,7 @@ Copy `.env.example` to `.env` and optionally set `GEMINI_API_KEY` or `OPENAI_API
 ```bash
 cp .env.example .env
 ```
-- **Required env vars for LLM Skill Agent**: `GEMINI_API_KEY` (default model `gemini-2.5-flash`) or `OPENAI_API_KEY` (default model `gpt-4o-mini`), and `LLM_PROVIDER=auto|gemini|openai`.
+- **Required env vars for LLM Skill Agent**: `GEMINI_API_KEY` (default model `gemini-flash-latest`) or `OPENAI_API_KEY` (default model `gpt-4o-mini`), and `LLM_PROVIDER=auto|gemini|openai`.
 - If no key is provided, the app runs the **Deterministic Skill Fallback** and explicitly discloses this in the UI and API response.
 
 ### 2. Start the Backend
