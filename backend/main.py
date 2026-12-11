@@ -23,8 +23,8 @@ from skill_agent import evaluate_with_skill, load_skill_artifacts
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT_DIR / ".env")
-load_dotenv(Path(__file__).resolve().parent / ".env")
+load_dotenv(ROOT_DIR / ".env", override=True)
+load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
 
 JOBS_DIR = Path(__file__).resolve().parent / "jobs"
 JOBS_DIR.mkdir(parents=True, exist_ok=True)
@@ -119,12 +119,25 @@ def health() -> Dict[str, Any]:
     artifacts = load_skill_artifacts()
     has_gemini = bool(os.getenv("GEMINI_API_KEY", "").strip())
     has_openai = bool(os.getenv("OPENAI_API_KEY", "").strip())
+    preferred = os.getenv("LLM_PROVIDER", "auto").strip().lower()
+
+    if preferred == "openai":
+        provider = "openai" if has_openai else "deterministic_fallback"
+        llm_configured = has_openai
+    elif preferred == "gemini":
+        provider = "gemini" if has_gemini else "deterministic_fallback"
+        llm_configured = has_gemini
+    else:
+        provider = "gemini" if has_gemini else ("openai" if has_openai else "deterministic_fallback")
+        llm_configured = has_gemini or has_openai
+
     return {
         "status": "ok",
         "skill_id": artifacts["criteria_spec"].get("skill_id"),
         "skill_version": artifacts["criteria_spec"].get("version"),
-        "llm_configured": has_gemini or has_openai,
-        "provider": "gemini" if has_gemini else ("openai" if has_openai else "deterministic_fallback"),
+        "llm_configured": llm_configured,
+        "provider": provider,
+        "llm_provider_setting": preferred,
         "limits": {
             "supported_formats": sorted(SUPPORTED_EXTENSIONS),
             "max_duration_sec": MAX_DURATION_SEC,
