@@ -23,7 +23,16 @@ Consumer-facing side-view barbell squat analysis application built for the Novul
 - Python 3.10+
 - Node.js 20+
 
-### 1. Configure Environment (Optional LLM Key)
+### Option A: Run Both Services with Docker Compose (Recommended)
+```powershell
+docker compose up --build
+```
+Open `http://127.0.0.1:3000` (backend health: `http://127.0.0.1:8000/api/health`).
+- `skills/` is live-mounted into the backend container so edits to `skills/squat_skill.md` take effect immediately without rebuilding.
+
+### Option B: Run Locally Without Docker
+
+#### 1. Configure Environment (Optional LLM Key)
 Copy `.env.example` to `.env` and optionally set `GEMINI_API_KEY` or `OPENAI_API_KEY`:
 ```bash
 cp .env.example .env

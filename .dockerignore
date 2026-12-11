@@ -1,0 +1,12 @@
+.git/
+.env
+samples/
+backend/.venv/
+backend/__pycache__/
+backend/jobs/
+backend/.mplconfig/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/*.tsbuildinfo
+*.pyc
