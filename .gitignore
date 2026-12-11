@@ -22,3 +22,6 @@ samples/
 *.mov
 *.webm
 *.mkv
+
+# VS Code
+.vscode/
