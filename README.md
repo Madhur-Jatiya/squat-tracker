@@ -75,3 +75,6 @@ Open `http://127.0.0.1:3000`.
 - [Build Note (Architecture, Tools, Time, Costs, Trade-offs & Limitations)](docs/BUILD_NOTE.md)
 - [AI Usage & Verification Evidence](docs/AI_USAGE_AND_VERIFICATION.md)
 - [15-Minute Senior PM Walkthrough Guide](docs/PM_WALKTHROUGH_GUIDE.md)
+
+## Demo Video Link
+https://drive.google.com/file/d/1D7bDjVD-BenryAXUSCOliIA93QTJfFvq/view?usp=drive_link 
