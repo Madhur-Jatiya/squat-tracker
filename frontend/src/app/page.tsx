@@ -262,9 +262,11 @@ export default function HomePage() {
       <header className="border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800/80 dark:bg-slate-950/70">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 font-bold text-white shadow-md shadow-sky-500/20 dark:from-sky-400 dark:text-slate-950">
-              ST
-            </div>
+            <img
+              src="/logo.png"
+              alt="SquatTracker logo"
+              className="h-12 w-12 shrink-0 rounded-full object-contain shadow-md ring-1 ring-slate-200 dark:ring-slate-700"
+            />
             <div>
               <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
                 SquatTracker · AI Squat Coach

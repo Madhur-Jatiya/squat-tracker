@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from cv_analyzer import MAX_DURATION_SEC, MAX_FILE_SIZE_MB, SUPPORTED_EXTENSIONS, analyze_squat_video
-from skill_agent import evaluate_with_skill, load_skill_artifacts
+from skill_agent import check_ai_health, evaluate_with_skill, load_skill_artifacts
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -144,6 +144,12 @@ def health() -> Dict[str, Any]:
             "max_file_size_mb": MAX_FILE_SIZE_MB,
         },
     }
+
+
+@app.get("/api/ai-health")
+async def ai_health(probe: bool = True, refresh: bool = False) -> Dict[str, Any]:
+    """Check LLM API key validity, live quota probe, and per-video token estimate without blocking uploads."""
+    return await check_ai_health(probe=probe, refresh=refresh)
 
 
 @app.get("/api/skill")

@@ -11,8 +11,9 @@ from __future__ import annotations
 import base64
 import json
 import os
+import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
@@ -110,7 +111,13 @@ async def _call_gemini(
             parts.append({"inline_data": {"mime_type": "image/jpeg", "data": b64}})
 
     candidates = []
-    for m in (model, "gemini-flash-latest", "gemini-flash-lite-latest"):
+    for m in (
+        model,
+        "gemini-flash-lite-latest",
+        "gemini-2.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
+    ):
         if m and m not in candidates:
             candidates.append(m)
 
@@ -126,28 +133,31 @@ async def _call_gemini(
     last_exc: Optional[Exception] = None
     data: Optional[Dict[str, Any]] = None
     used_model = model
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    parsed: Optional[Dict[str, Any]] = None
+    timeout_cfg = httpx.Timeout(120.0, connect=15.0)
+    async with httpx.AsyncClient(timeout=timeout_cfg) as client:
         for cand_model in candidates:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent"
             try:
                 resp = await client.post(url, json=payload, headers=headers)
-                if resp.status_code in (404, 429, 503):
-                    resp.raise_for_status()
                 resp.raise_for_status()
                 data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
+                parsed = json.loads(text)
                 used_model = cand_model
                 break
             except httpx.HTTPStatusError as exc:
                 last_exc = exc
-                if exc.response.status_code in (404, 429, 503):
+                if exc.response.status_code in (404, 429, 500, 502, 503):
                     continue
                 raise
+            except (httpx.RequestError, json.JSONDecodeError, KeyError, IndexError) as exc:
+                last_exc = exc
+                continue
 
-    if data is None:
+    if data is None or parsed is None:
         raise last_exc or RuntimeError("Gemini request failed for all candidate models.")
 
-    text = data["candidates"][0]["content"]["parts"][0]["text"]
-    parsed = json.loads(text)
     usage = data.get("usageMetadata", {})
     return {
         "assessment": parsed,
@@ -558,18 +568,20 @@ async def evaluate_with_skill(cv_result: Dict[str, Any], job_dir: Path) -> Dict[
     errors: List[str] = []
 
     if preferred in ("auto", "gemini") and gemini_key:
-        model = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+        model = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
         try:
             return await _call_gemini(prompt, keyframes, gemini_key, model)
         except Exception as exc:
-            errors.append(f"Gemini call failed ({exc})")
+            detail = str(exc).strip() or repr(exc)
+            errors.append(f"Gemini call failed ({type(exc).__name__}: {detail})")
 
     if preferred in ("auto", "openai") and openai_key:
         model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         try:
             return await _call_openai(prompt, keyframes, openai_key, model)
         except Exception as exc:
-            errors.append(f"OpenAI call failed ({exc})")
+            detail = str(exc).strip() or repr(exc)
+            errors.append(f"OpenAI call failed ({type(exc).__name__}: {detail})")
 
     fallback_reason = (
         "; ".join(errors) + "; used deterministic skill fallback."
@@ -577,3 +589,331 @@ async def evaluate_with_skill(cv_result: Dict[str, Any], job_dir: Path) -> Dict[
         else "No GEMINI_API_KEY or OPENAI_API_KEY configured; evaluated with deterministic skill fallback reading skills/squat_criteria.json."
     )
     return _deterministic_skill_fallback(criteria_spec, cv_result, fallback_reason)
+
+
+_AI_HEALTH_CACHE: Dict[Tuple[Any, ...], Tuple[float, Dict[str, Any]]] = {}
+_AI_HEALTH_TTL_SEC = 30.0
+
+
+def _safe_http_error_detail(resp: httpx.Response) -> str:
+    """Extract a concise API error message without exposing request headers or keys."""
+    try:
+        body = resp.json()
+        err = body.get("error") if isinstance(body, dict) else None
+        if isinstance(err, dict):
+            code = err.get("code") or err.get("status") or resp.status_code
+            msg = err.get("message") or resp.reason_phrase
+            return f"{code}: {str(msg)[:180]}"
+    except Exception:
+        pass
+    return f"HTTP {resp.status_code}: {resp.reason_phrase}"
+
+
+async def _probe_gemini_health(
+    api_key: str, model: str, skill_text: str, probe: bool
+) -> Dict[str, Any]:
+    if not api_key:
+        return {
+            "configured": False,
+            "model": model,
+            "status": "unconfigured",
+            "can_process_video": False,
+            "probe_tokens": None,
+            "rate_limit_remaining": None,
+            "rate_limit_note": "GEMINI_API_KEY is not set.",
+            "error": None,
+        }
+
+    headers = {"Content-Type": "application/json", "X-goog-api-key": api_key}
+    candidates = []
+    for m in (
+        model,
+        "gemini-flash-lite-latest",
+        "gemini-2.5-flash-lite",
+        "gemini-3.5-flash-lite",
+    ):
+        if m and m not in candidates:
+            candidates.append(m)
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        if not probe:
+            try:
+                resp = await client.get(
+                    "https://generativelanguage.googleapis.com/v1beta/models",
+                    headers={"X-goog-api-key": api_key},
+                )
+                if resp.status_code == 200:
+                    return {
+                        "configured": True,
+                        "model": model,
+                        "status": "key_valid_unprobed",
+                        "can_process_video": True,
+                        "probe_tokens": None,
+                        "rate_limit_remaining": None,
+                        "rate_limit_note": "Auth verified via /models (0 tokens). Pass probe=true to verify live generation quota.",
+                        "error": None,
+                    }
+                status = "invalid_key" if resp.status_code in (400, 401, 403) else "error"
+                return {
+                    "configured": True,
+                    "model": model,
+                    "status": status,
+                    "can_process_video": False,
+                    "probe_tokens": None,
+                    "rate_limit_remaining": None,
+                    "rate_limit_note": None,
+                    "error": _safe_http_error_detail(resp),
+                }
+            except Exception as exc:
+                return {
+                    "configured": True,
+                    "model": model,
+                    "status": "unreachable",
+                    "can_process_video": False,
+                    "probe_tokens": None,
+                    "rate_limit_remaining": None,
+                    "rate_limit_note": None,
+                    "error": str(exc),
+                }
+
+        last_status = "error"
+        last_err: Optional[str] = None
+        payload = {
+            "contents": [{"parts": [{"text": "Reply OK"}]}],
+            "generationConfig": {"maxOutputTokens": 1, "temperature": 0.0},
+        }
+        for cand_model in candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent"
+            try:
+                resp = await client.post(url, json=payload, headers=headers)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    usage = data.get("usageMetadata", {})
+                    skill_tokens = None
+                    try:
+                        ct_resp = await client.post(
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:countTokens",
+                            json={"contents": [{"parts": [{"text": skill_text}]}]},
+                            headers=headers,
+                        )
+                        if ct_resp.status_code == 200:
+                            skill_tokens = ct_resp.json().get("totalTokens")
+                    except Exception:
+                        pass
+                    return {
+                        "configured": True,
+                        "model": cand_model,
+                        "status": "ready",
+                        "can_process_video": True,
+                        "probe_tokens": {
+                            "prompt_tokens": usage.get("promptTokenCount"),
+                            "output_tokens": usage.get("candidatesTokenCount"),
+                        },
+                        "skill_prompt_tokens": skill_tokens,
+                        "rate_limit_remaining": None,
+                        "rate_limit_note": "Gemini API does not expose remaining balance headers; live 1-token probe succeeded.",
+                        "error": None,
+                    }
+                last_err = _safe_http_error_detail(resp)
+                if resp.status_code in (400, 401, 403):
+                    last_status = "invalid_key"
+                    break
+                if resp.status_code in (429, 503):
+                    last_status = "quota_exhausted"
+                    continue
+                if resp.status_code == 404:
+                    last_status = "model_not_found"
+                    continue
+                last_status = "error"
+            except Exception as exc:
+                last_status = "unreachable"
+                last_err = str(exc)
+
+        return {
+            "configured": True,
+            "model": model,
+            "status": last_status,
+            "can_process_video": False,
+            "probe_tokens": None,
+            "rate_limit_remaining": None,
+            "rate_limit_note": "Live probe failed; deterministic fallback will handle uploads.",
+            "error": last_err,
+        }
+
+
+async def _probe_openai_health(api_key: str, model: str, probe: bool) -> Dict[str, Any]:
+    if not api_key:
+        return {
+            "configured": False,
+            "model": model,
+            "status": "unconfigured",
+            "can_process_video": False,
+            "probe_tokens": None,
+            "rate_limit_remaining": None,
+            "rate_limit_note": "OPENAI_API_KEY is not set.",
+            "error": None,
+        }
+
+    headers = {"Authorization": f"Bearer {api_key}"}
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        try:
+            if not probe:
+                resp = await client.get("https://api.openai.com/v1/models", headers=headers)
+                if resp.status_code == 200:
+                    return {
+                        "configured": True,
+                        "model": model,
+                        "status": "key_valid_unprobed",
+                        "can_process_video": True,
+                        "probe_tokens": None,
+                        "rate_limit_remaining": None,
+                        "rate_limit_note": "Auth verified via /models (0 tokens). Pass probe=true to verify quota & rate-limit headers.",
+                        "error": None,
+                    }
+                status = "invalid_key" if resp.status_code == 401 else "error"
+                return {
+                    "configured": True,
+                    "model": model,
+                    "status": status,
+                    "can_process_video": False,
+                    "probe_tokens": None,
+                    "rate_limit_remaining": None,
+                    "rate_limit_note": None,
+                    "error": _safe_http_error_detail(resp),
+                }
+
+            resp = await client.post(
+                "https://api.openai.com/v1/chat/completions",
+                json={
+                    "model": model,
+                    "max_tokens": 1,
+                    "temperature": 0.0,
+                    "messages": [{"role": "user", "content": "Reply OK"}],
+                },
+                headers=headers,
+            )
+            rl = {
+                "requests_remaining": resp.headers.get("x-ratelimit-remaining-requests"),
+                "requests_limit": resp.headers.get("x-ratelimit-limit-requests"),
+                "tokens_remaining": resp.headers.get("x-ratelimit-remaining-tokens"),
+                "tokens_limit": resp.headers.get("x-ratelimit-limit-tokens"),
+            }
+            if resp.status_code == 200:
+                data = resp.json()
+                usage = data.get("usage", {})
+                return {
+                    "configured": True,
+                    "model": model,
+                    "status": "ready",
+                    "can_process_video": True,
+                    "probe_tokens": {
+                        "prompt_tokens": usage.get("prompt_tokens"),
+                        "output_tokens": usage.get("completion_tokens"),
+                    },
+                    "rate_limit_remaining": rl,
+                    "rate_limit_note": "Live 1-token probe succeeded.",
+                    "error": None,
+                }
+            detail = _safe_http_error_detail(resp)
+            if resp.status_code == 401:
+                status = "invalid_key"
+            elif resp.status_code == 429:
+                status = "quota_exhausted" if "insufficient_quota" in detail.lower() else "rate_limited"
+            elif resp.status_code == 404:
+                status = "model_not_found"
+            else:
+                status = "error"
+            return {
+                "configured": True,
+                "model": model,
+                "status": status,
+                "can_process_video": False,
+                "probe_tokens": None,
+                "rate_limit_remaining": rl if any(rl.values()) else None,
+                "rate_limit_note": "Live probe failed; deterministic fallback will handle uploads.",
+                "error": detail,
+            }
+        except Exception as exc:
+            return {
+                "configured": True,
+                "model": model,
+                "status": "unreachable",
+                "can_process_video": False,
+                "probe_tokens": None,
+                "rate_limit_remaining": None,
+                "rate_limit_note": None,
+                "error": str(exc),
+            }
+
+
+async def check_ai_health(probe: bool = True, refresh: bool = False) -> Dict[str, Any]:
+    """Verify configured LLM keys/quota without blocking uploads; disclose fallback readiness."""
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
+    openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    preferred = os.getenv("LLM_PROVIDER", "auto").strip().lower()
+
+    cache_key = (
+        probe,
+        preferred,
+        bool(gemini_key),
+        gemini_model,
+        bool(openai_key),
+        openai_model,
+    )
+    now = time.time()
+    if not refresh and cache_key in _AI_HEALTH_CACHE:
+        ts, cached_payload = _AI_HEALTH_CACHE[cache_key]
+        if now - ts < _AI_HEALTH_TTL_SEC:
+            return {**cached_payload, "cached": True}
+
+    artifacts = load_skill_artifacts()
+    skill_text = (
+        artifacts["skill_markdown"]
+        + "\n"
+        + json.dumps(artifacts["criteria_spec"], indent=2)
+    )
+    approx_skill_tokens = max(1, len(skill_text) // 4)
+
+    gemini_info = await _probe_gemini_health(gemini_key, gemini_model, skill_text, probe)
+    openai_info = await _probe_openai_health(openai_key, openai_model, probe)
+
+    if preferred == "gemini":
+        active_route = "gemini" if gemini_info["can_process_video"] else "deterministic_skill_fallback"
+    elif preferred == "openai":
+        active_route = "openai" if openai_info["can_process_video"] else "deterministic_skill_fallback"
+    else:
+        if gemini_info["can_process_video"]:
+            active_route = "gemini"
+        elif openai_info["can_process_video"]:
+            active_route = "openai"
+        else:
+            active_route = "deterministic_skill_fallback"
+
+    exact_skill_tokens = gemini_info.get("skill_prompt_tokens") or approx_skill_tokens
+    payload = {
+        "status": "ai_ready" if active_route != "deterministic_skill_fallback" else "fallback_active",
+        "llm_provider_setting": preferred,
+        "active_route": active_route,
+        "upload_blocked": False,
+        "fallback_ready": True,
+        "fallback_note": (
+            "Uploads are never blocked: if AI keys are invalid or have 0 remaining tokens/quota, "
+            "analysis automatically runs using deterministic_skill_fallback."
+        ),
+        "estimated_tokens_per_video": {
+            "skill_rubric_tokens": exact_skill_tokens,
+            "typical_2_rep_clip_total": exact_skill_tokens + 10000,
+            "typical_5_rep_1min_clip_total": exact_skill_tokens + 17000,
+            "max_keyframes_sent": 8,
+        },
+        "providers": {
+            "gemini": gemini_info,
+            "openai": openai_info,
+        },
+        "cached": False,
+        "checked_at_epoch": round(now, 2),
+    }
+    _AI_HEALTH_CACHE[cache_key] = (now, payload)
+    return payload
